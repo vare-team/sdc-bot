@@ -42,8 +42,7 @@ func Up(d *Deps, s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	embed := &discordgo.MessageEmbed{Author: authorEmbed(guildMeta)}
 
 	if dbGuild.OnCooldown(firstUpAt) {
-		ends := dbGuild.CooldownEndsAt().Unix()
-		embed.Description = fmt.Sprintf("Up <t:%d:R>: <t:%d:T>", ends, ends)
+		embed.Description = domain.FormatUpCooldown(dbGuild.CooldownEndsAt(), firstUpAt)
 		embed.Color = models.EmbedColors["red"]
 		return editReply(s, i, &discordgo.WebhookEdit{Embeds: &[]*discordgo.MessageEmbed{embed}})
 	}
@@ -146,8 +145,7 @@ func Up(d *Deps, s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	}
 	if dbGuild.OnCooldown(now) {
 		_ = unlock()
-		ends := dbGuild.CooldownEndsAt().Unix()
-		embed.Description = fmt.Sprintf("Up <t:%d:R>: <t:%d:T>", ends, ends)
+		embed.Description = domain.FormatUpCooldown(dbGuild.CooldownEndsAt(), now)
 		embed.Color = models.EmbedColors["red"]
 		return editReply(s, i, &discordgo.WebhookEdit{Embeds: &[]*discordgo.MessageEmbed{embed}})
 	}
@@ -174,9 +172,9 @@ func Up(d *Deps, s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		if ferr != nil {
 			return ferr
 		}
-		if fresh != nil && fresh.OnCooldown(time.Now()) {
-			ends := fresh.CooldownEndsAt().Unix()
-			embed.Description = fmt.Sprintf("Up <t:%d:R>: <t:%d:T>", ends, ends)
+		rejectNow := time.Now()
+		if fresh != nil && fresh.OnCooldown(rejectNow) {
+			embed.Description = domain.FormatUpCooldown(fresh.CooldownEndsAt(), rejectNow)
 		} else {
 			embed.Description = "Ап уже в процессе!"
 		}
@@ -196,7 +194,7 @@ func Up(d *Deps, s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		Footer: &discordgo.MessageEmbedFooter{Text: "Emitted by Slash Command"},
 	})
 
-	embed.Description = fmt.Sprintf("**Успешный Up!**\nВремя фиксации апа: <t:%d:T>", bumpUpAt.Unix())
+	embed.Description = fmt.Sprintf("**Успешный Up!**\nВремя фиксации апа: %s", domain.DiscordTime(bumpUpAt))
 	embed.Color = models.EmbedColors["green"]
 
 	if dbGuild.HasBoost() {

@@ -2,6 +2,7 @@ package domain
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
 )
 
@@ -59,6 +60,32 @@ func (g Guild) OnCooldown(now time.Time) bool {
 
 func (g Guild) CooldownEndsAt() time.Time {
 	return g.UpAt.Add(UpCooldown)
+}
+
+// DiscordTime formats t as a Discord long-time timestamp plus leftover ms.
+// Discord has no millisecond precision; the suffix is timezone-independent.
+func DiscordTime(t time.Time) string {
+	unix := t.Unix()
+	ms := t.UnixMilli() % 1000
+	if ms < 0 {
+		ms += 1000
+	}
+	if ms == 0 {
+		return fmt.Sprintf("<t:%d:T>", unix)
+	}
+	return fmt.Sprintf("<t:%d:T>.%03d", unix, ms)
+}
+
+// FormatUpCooldown is the red-embed text when /up is still on cooldown.
+// Discord :R rounds to whole seconds and says "now" in the last 999ms, so
+// that window uses an explicit remaining-ms duration instead.
+func FormatUpCooldown(ends, now time.Time) string {
+	left := ends.Sub(now)
+	stamp := DiscordTime(ends)
+	if left > 0 && left < time.Second {
+		return fmt.Sprintf("Up ещё %dмс: %s", left.Milliseconds(), stamp)
+	}
+	return fmt.Sprintf("Up <t:%d:R>: %s", ends.Unix(), stamp)
 }
 
 func ParseSocials(raw []byte) map[string]string {
