@@ -14,6 +14,7 @@ import (
 	"sdc/config"
 	"sdc/integrations"
 	"sdc/store"
+	"sdc/uplog"
 	"sdc/utils"
 )
 
@@ -22,6 +23,7 @@ type Manager struct {
 	Store   *store.Store
 	Cache   *GuildCache
 	Captcha *store.CaptchaStore
+	Uplog   *uplog.Log
 	Webhook *integrations.Webhook
 	Metrics *integrations.Metrics
 	Publish commands.GuildPublisher
@@ -40,12 +42,13 @@ type ShardStat struct {
 	ShardID int
 }
 
-func NewManager(cfg config.Config, st *store.Store) *Manager {
+func NewManager(cfg config.Config, st *store.Store, ul *uplog.Log) *Manager {
 	return &Manager{
 		Cfg:       cfg,
 		Store:     st,
 		Cache:     NewGuildCache(),
 		Captcha:   store.NewCaptchaStore(),
+		Uplog:     ul,
 		Webhook:   integrations.NewWebhook(cfg.WebhookURL),
 		Metrics:   integrations.NewMetrics(cfg.MetricAPIURL),
 		sessions:  make(map[int]*discordgo.Session),

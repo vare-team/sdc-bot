@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<style>
+:root {
+  --bg: #0e1014;
+  --panel: #161a21;
+  --line: #262c36;
+  --text: #e8eaed;
+  --muted: #8b919c;
+  --weak: #c4a35a;
+  --watch: #d9894a;
+  --inspect: #e0576b;
+  --accent: #6ea8fe;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 ui-sans-serif, system-ui, sans-serif; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+header {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: baseline; gap: 16px;
+  padding: 14px 24px; border-bottom: 1px solid var(--line); background: #0e1014ee;
+  backdrop-filter: blur(8px);
+}
+header strong { font-size: 15px; letter-spacing: .02em; }
+header span { color: var(--muted); font-size: 13px; }
+main { padding: 20px 24px 48px; max-width: 1280px; margin: 0 auto; }
+h2 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 28px 0 10px; }
+.grid { display: grid; grid-template-columns: 1.3fr .7fr; gap: 20px; }
+@media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-size: 12px; font-weight: 600; background: #1b2028; }
+tr:last-child td { border-bottom: 0; }
+tr:hover td { background: #1c222c; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.muted { color: var(--muted); }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.badge.weak { background: #3a3118; color: var(--weak); }
+.badge.watch { background: #3a2414; color: var(--watch); }
+.badge.inspect { background: #3a151c; color: var(--inspect); }
+.cards { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 20px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 140px; }
+.card b { display: block; font-size: 18px; }
+.card span { color: var(--muted); font-size: 12px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.c0 { background: #6ea8fe; } .c1 { background: #63d4a4; } .c2 { background: #e6b05c; } .c3 { background: #d989e8; }
+.c4 { background: #f07178; } .c5 { background: #7fd4e8; } .c6 { background: #c5d16a; } .c7 { background: #f0a07a; }
+.bar { height: 6px; border-radius: 3px; background: #2a3140; max-width: 120px; }
+.bar > i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.bar.hot > i { background: var(--inspect); }
+.empty { color: var(--muted); padding: 32px 0; }
+.cycle { background: var(--panel); border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <strong><a href="/">SDC ups</a></strong>
+  {{if .Guild}}<span>{{.Guild.GuildName}} · {{.Guild.GuildID}}</span>{{else}}<span>паттерны апов</span>{{end}}
+  <span style="margin-left:auto">{{.Path}}</span>
+</header>
+<main>
+{{if .Error}}<p class="empty">{{.Error}}</p>{{end}}
+{{block "content" .}}{{end}}
+</main>
+</body>
+</html>

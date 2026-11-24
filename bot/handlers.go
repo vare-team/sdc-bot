@@ -16,6 +16,7 @@ func (m *Manager) deps() *commands.Deps {
 		Store:   m.Store,
 		Cache:   m.Cache.AsCommandsCache(),
 		Captcha: m.Captcha,
+		Uplog:   m.Uplog,
 		Webhook: m.Webhook,
 		Metrics: m.Metrics,
 		Runtime: m.AsRuntime(),

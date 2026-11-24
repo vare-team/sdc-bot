@@ -7,6 +7,7 @@ import (
 
 	"sdc/integrations"
 	"sdc/store"
+	"sdc/uplog"
 )
 
 type CachedGuild struct {
@@ -55,6 +56,7 @@ type Deps struct {
 	Store   *store.Store
 	Cache   GuildCache
 	Captcha *store.CaptchaStore
+	Uplog   *uplog.Log
 	Webhook *integrations.Webhook
 	Metrics *integrations.Metrics
 	Runtime Runtime

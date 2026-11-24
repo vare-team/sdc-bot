@@ -1,0 +1,164 @@
+{{define "content"}}
+{{with .Guild}}
+<div class="cards">
+  <div class="card"><b><span class="badge {{.Strength}}">{{strength .Strength}}</span></b><span>сигнал</span></div>
+  <div class="card"><b>{{if .TightBumps}}{{dur .TightDuration}}{{else}}—{{end}}</b><span>серия delay &lt; 1с</span></div>
+  <div class="card"><b>{{if .TightDelay.N}}{{.TightDelay.Under1s}}/{{.TightDelay.N}}{{else}}—{{end}}</b><span>&lt; 1с в серии</span></div>
+  <div class="card"><b>{{if .TightDelay.N}}{{ms .TightDelay.P50}}{{else}}—{{end}}</b><span>p50 в серии</span></div>
+  <div class="card"><b>{{len .Users}} × {{len .Channels}}</b><span>юзеры × каналы</span></div>
+  <div class="card"><b>{{.Bumps}}</b><span>апов всего</span></div>
+</div>
+
+<p class="muted">
+  {{if .TightBumps}}Серия &lt; 1с с {{msTimeMilli .TightStart}} ({{.TightBumps}} апов).{{else}}Нет стабильной серии delay &lt; 1с.{{end}}
+  Пул не рос с {{msTimeMilli .FreezeStart}} · лог {{msTimeMilli .First}} → {{msTimeMilli .Last}}
+</p>
+
+{{if .CycleUsers}}
+<div class="cycle">Цикл юзеров: <span class="mono">{{joinStr .CycleUsers " → "}}</span></div>
+{{end}}
+{{if .CyclePairs}}
+<div class="cycle">Цикл пар: <span class="mono">{{joinStr .CyclePairs " → "}}</span></div>
+{{end}}
+
+<h2>Юзеры в логе</h2>
+<table>
+<thead><tr><th></th><th>Кто</th><th>Апов</th><th>Первый</th><th>Последний</th></tr></thead>
+<tbody>
+{{range .Users}}
+<tr>
+  <td><span class="dot c{{color .ID}}"></span></td>
+  <td>{{if .Name}}{{.Name}}{{else}}{{.ID}}{{end}}<div class="muted mono">{{.ID}}</div></td>
+  <td>{{.Count}}</td>
+  <td class="mono muted">{{msTimeMilli .First}}</td>
+  <td class="mono muted">{{msTimeMilli .Last}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+
+<h2>Каналы</h2>
+<table>
+<thead><tr><th>Канал</th><th>Апов</th><th>Первый</th><th>Последний</th></tr></thead>
+<tbody>
+{{range .Channels}}
+<tr>
+  <td class="mono">{{.ID}}</td>
+  <td>{{.Count}}</td>
+  <td class="mono muted">{{msTimeMilli .First}}</td>
+  <td class="mono muted">{{msTimeMilli .Last}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+
+<h2>Пары user × channel</h2>
+<table>
+<thead><tr><th>Кто</th><th>Канал</th><th>Апов</th><th>Span</th></tr></thead>
+<tbody>
+{{range .Pairs}}
+<tr>
+  <td>{{if .Username}}{{.Username}}{{else}}{{.UserID}}{{end}}</td>
+  <td class="mono">{{.ChannelID}}</td>
+  <td>{{.Count}}</td>
+  <td class="muted">{{dur (subTime .Last .First)}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+
+<h2>Фазы (рост пула)</h2>
+{{if not .Phases}}
+<p class="empty">Нет фаз.</p>
+{{else}}
+<table>
+<thead><tr><th>С</th><th>Длительность</th><th>Апов</th><th>Пул в фазе</th></tr></thead>
+<tbody>
+{{range .Phases}}
+<tr>
+  <td class="mono">{{msTimeMilli .Start}}</td>
+  <td>{{dur .Duration}}</td>
+  <td>{{.Bumps}}</td>
+  <td>{{len .Users}} юзер · {{len .Channels}} канал<div class="muted">{{joinUsers .Users 5}}</div></td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}
+
+<h2>Рост пула</h2>
+<table>
+<thead><tr><th>Когда</th><th>Что</th><th>ID</th><th>Пул после</th></tr></thead>
+<tbody>
+{{range .Growth}}
+<tr>
+  <td class="mono">{{msTimeMilli .At}}</td>
+  <td>{{.Kind}}</td>
+  <td class="mono">{{if .Name}}{{.Name}}{{else}}{{.ID}}{{end}}</td>
+  <td>{{.PoolUsers}} × {{.PoolChannels}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+
+<h2>Delay в серии &lt; 1с</h2>
+{{if not .TightDelay.N}}
+<p class="empty">Нет серии delay меньше секунды.</p>
+{{else}}
+<table>
+<thead><tr><th>N</th><th>min</th><th>p50</th><th>p95</th><th>max</th><th>σ</th><th>&lt;1с</th><th>&lt;2с</th><th>&lt;10с</th></tr></thead>
+<tbody>
+<tr class="mono">
+  <td>{{.TightDelay.N}}</td>
+  <td>{{ms .TightDelay.Min}}</td>
+  <td>{{ms .TightDelay.P50}}</td>
+  <td>{{ms .TightDelay.P95}}</td>
+  <td>{{ms .TightDelay.Max}}</td>
+  <td>{{printf "%.0fмс" .TightDelay.StdDev}}</td>
+  <td>{{.TightDelay.Under1s}}</td>
+  <td>{{.TightDelay.Under2s}}</td>
+  <td>{{.TightDelay.Under10s}}</td>
+</tr>
+</tbody>
+</table>
+{{end}}
+
+<h2>Delay по всему логу</h2>
+{{if not .Delay.N}}
+<p class="empty">Нет delay (нет предыдущего апа).</p>
+{{else}}
+<table>
+<thead><tr><th>N</th><th>min</th><th>p50</th><th>p95</th><th>max</th><th>σ</th><th>&lt;1с</th><th>&lt;2с</th><th>&lt;10с</th></tr></thead>
+<tbody>
+<tr class="mono">
+  <td>{{.Delay.N}}</td>
+  <td>{{ms .Delay.Min}}</td>
+  <td>{{ms .Delay.P50}}</td>
+  <td>{{ms .Delay.P95}}</td>
+  <td>{{ms .Delay.Max}}</td>
+  <td>{{printf "%.0fмс" .Delay.StdDev}}</td>
+  <td>{{.Delay.Under1s}}</td>
+  <td>{{.Delay.Under2s}}</td>
+  <td>{{.Delay.Under10s}}</td>
+</tr>
+</tbody>
+</table>
+{{end}}
+
+<h2>Таймлайн</h2>
+<table>
+<thead><tr><th>Когда</th><th>Кто</th><th>Канал</th><th>Delay</th><th></th></tr></thead>
+<tbody>
+{{range .Timeline}}
+<tr>
+  <td class="mono">{{msTime .UpAtMs}}</td>
+  <td><span class="dot c{{color .UserID}}"></span>{{if .Username}}{{.Username}}{{else}}{{.UserID}}{{end}}</td>
+  <td class="mono muted">{{.ChannelID}}</td>
+  <td class="mono">{{delay .DelayMs}}</td>
+  <td>{{delayBar .DelayMs}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}
+{{end}}

@@ -1,0 +1,69 @@
+{{define "content"}}
+{{if not .Patterns}}
+<p class="empty">Пока нет апов в логе. Бот пишет их в этот файл после успешного /up.</p>
+{{else}}
+<div class="cards">
+  <div class="card"><b>{{len .Patterns}}</b><span>серверов</span></div>
+  <div class="card"><b>{{.TotalBumps}}</b><span>апов в логе</span></div>
+</div>
+<h2>Паттерны по delay &lt; 1с</h2>
+<table>
+<thead>
+<tr>
+  <th>Сервер</th>
+  <th>Сигнал</th>
+  <th>Delay &lt; 1с</th>
+  <th>Пул</th>
+  <th>Апов</th>
+</tr>
+</thead>
+<tbody>
+{{range .Patterns}}
+<tr>
+  <td>
+    <a href="/g/{{.GuildID}}">{{guildName .}}</a>
+    <div class="muted mono">{{.GuildID}}</div>
+  </td>
+  <td><span class="badge {{.Strength}}">{{strength .Strength}}</span></td>
+  <td>
+    {{if .TightBumps}}
+      {{dur .TightDuration}}
+      <div class="muted mono">{{.TightBumps}} апов · p50 {{ms .TightDelay.P50}}</div>
+    {{else}}
+      —
+      <div class="muted">нет серии &lt; 1с</div>
+    {{end}}
+  </td>
+  <td>
+    {{len .Users}} юзер · {{len .Channels}} канал
+    <div class="muted">{{joinUsers .Users 3}}</div>
+  </td>
+  <td>{{.Bumps}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}
+
+<h2>Последние апы</h2>
+{{if not .Recent}}
+<p class="empty">Пусто.</p>
+{{else}}
+<table>
+<thead>
+<tr><th>Когда</th><th>Сервер</th><th>Кто</th><th>Канал</th><th>Delay</th></tr>
+</thead>
+<tbody>
+{{range .Recent}}
+<tr>
+  <td class="mono">{{msTime .UpAtMs}}</td>
+  <td><a href="/g/{{.GuildID}}">{{if .GuildName}}{{.GuildName}}{{else}}{{.GuildID}}{{end}}</a></td>
+  <td><span class="dot c{{color .UserID}}"></span>{{if .Username}}{{.Username}}{{else}}{{.UserID}}{{end}}</td>
+  <td class="mono muted">{{.ChannelID}}</td>
+  <td class="mono">{{delay .DelayMs}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+{{end}}
+{{end}}

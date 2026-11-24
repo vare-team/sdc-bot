@@ -4,3 +4,6 @@
 sdc-bot
 publish-data.json
 publish-data.json.tmp
+uplog.sqlite
+uplog.sqlite-wal
+uplog.sqlite-shm

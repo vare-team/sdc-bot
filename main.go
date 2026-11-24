@@ -14,6 +14,7 @@ import (
 	"sdc/jobs"
 	"sdc/publish"
 	"sdc/store"
+	"sdc/uplog"
 	"sdc/utils"
 )
 
@@ -32,6 +33,14 @@ func main() {
 		log.Fatalf("database: %v", err)
 	}
 	defer func() { _ = st.Close() }()
+
+	ul, err := uplog.Open(uplog.DefaultPath)
+	if err != nil {
+		log.Printf("uplog disabled: %v", err)
+		ul = nil
+	} else {
+		defer func() { _ = ul.Close() }()
+	}
 
 	publisher, err := publish.New(st, cfg)
 	if err != nil {

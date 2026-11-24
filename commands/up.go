@@ -12,6 +12,7 @@ import (
 	"sdc/models"
 	"sdc/service"
 	"sdc/store"
+	"sdc/uplog"
 	"sdc/utils"
 )
 
@@ -152,6 +153,7 @@ func Up(d *Deps, s *discordgo.Session, i *discordgo.InteractionCreate) error {
 
 	delta := domain.UpDelta(dbGuild.Status, dbGuild.Boost)
 	upCountLog := dbGuild.UpCount + delta
+	prevUpAt := dbGuild.UpAt
 
 	applied, err := d.Store.Bump(ctx, store.BumpParams{
 		GuildID:      i.GuildID,
@@ -184,6 +186,8 @@ func Up(d *Deps, s *discordgo.Session, i *discordgo.InteractionCreate) error {
 
 	utils.Log(`{Guild UP} Ups "%d", User "%s" (%s), Guild "%s" (%s), Channel ID %s`,
 		upCountLog, i.Member.User.String(), i.Member.User.ID, guildMeta.Name, i.GuildID, i.ChannelID)
+
+	logUp(d, i, guildMeta, dbGuild, bumpUpAt, prevUpAt, delta)
 
 	_ = d.Webhook.SendEmbed(&discordgo.MessageEmbed{
 		Description: fmt.Sprintf(
@@ -219,4 +223,32 @@ func Up(d *Deps, s *discordgo.Session, i *discordgo.InteractionCreate) error {
 	}
 
 	return editReply(s, i, &discordgo.WebhookEdit{Embeds: &[]*discordgo.MessageEmbed{embed}})
+}
+
+func logUp(d *Deps, i *discordgo.InteractionCreate, guild CachedGuild, dbGuild *domain.Guild, bumpUpAt, prevUpAt time.Time, delta int64) {
+	if d.Uplog == nil {
+		return
+	}
+	ev := uplog.Event{
+		GuildID:    i.GuildID,
+		GuildName:  guild.Name,
+		UserID:     i.Member.User.ID,
+		Username:   i.Member.User.String(),
+		ChannelID:  i.ChannelID,
+		UpAtMs:     bumpUpAt.UnixMilli(),
+		Boost:      dbGuild.Boost,
+		HadCaptcha: !dbGuild.HasBoost(),
+		Delta:      delta,
+	}
+	if !prevUpAt.IsZero() {
+		ev.PrevUpAtMs = prevUpAt.UnixMilli()
+	}
+	ev.DelayMs = uplog.DelayMsSince(bumpUpAt, prevUpAt, domain.UpCooldown, domain.LastSeasonStart(bumpUpAt))
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		if err := d.Uplog.Insert(ctx, ev); err != nil {
+			utils.Log("uplog insert: %v", err)
+		}
+	}()
 }
