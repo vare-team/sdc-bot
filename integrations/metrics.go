@@ -45,7 +45,13 @@ func (m *Metrics) Post(path string, guilds interface{}) error {
 	if err != nil {
 		return err
 	}
-	resp, err := m.client.Post(m.baseURL+path, "application/json", bytes.NewReader(body))
+	// metric API writes only on PUT (/ups, /sdc/added, /sdc/removed). POST is 404.
+	req, err := http.NewRequest(http.MethodPut, m.baseURL+path, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := m.client.Do(req)
 	if err != nil {
 		return err
 	}

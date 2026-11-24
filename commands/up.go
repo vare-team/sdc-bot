@@ -214,7 +214,9 @@ func Up(d *Deps, s *discordgo.Session, i *discordgo.InteractionCreate) error {
 		d.Captcha.Delete(i.GuildID, i.Member.User.ID)
 	}
 
-	_ = d.Metrics.Post("/ups", nil)
+	if err := d.Metrics.Post("/ups", nil); err != nil {
+		utils.Log("metrics ups %s: %v", i.GuildID, err)
+	}
 
 	return editReply(s, i, &discordgo.WebhookEdit{Embeds: &[]*discordgo.MessageEmbed{embed}})
 }

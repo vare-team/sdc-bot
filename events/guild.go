@@ -55,7 +55,9 @@ func GuildCreate(d *commands.Deps, s *discordgo.Session, g *discordgo.GuildCreat
 	if d.Publish != nil {
 		d.Publish.OnGuildAdded(ctx, g.ID, g.MemberCount)
 	}
-	_ = d.Metrics.Post("/sdc/added", d.Runtime.TotalGuilds())
+	if err := d.Metrics.Post("/sdc/added", d.Runtime.TotalGuilds()); err != nil {
+		utils.Log("metrics added %s: %v", g.ID, err)
+	}
 }
 
 func GuildDelete(d *commands.Deps, _ *discordgo.Session, g *discordgo.GuildDelete) {
@@ -74,7 +76,9 @@ func GuildDelete(d *commands.Deps, _ *discordgo.Session, g *discordgo.GuildDelet
 		utils.Log("guildDelete deactivate %s: %v", g.ID, err)
 		return
 	}
-	_ = d.Metrics.Post("/sdc/removed", d.Runtime.TotalGuilds())
+	if err := d.Metrics.Post("/sdc/removed", d.Runtime.TotalGuilds()); err != nil {
+		utils.Log("metrics removed %s: %v", g.ID, err)
+	}
 }
 
 func GuildUpdate(d *commands.Deps, s *discordgo.Session, g *discordgo.GuildUpdate) {
