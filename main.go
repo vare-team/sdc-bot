@@ -12,6 +12,7 @@ import (
 	"sdc/bot"
 	"sdc/config"
 	"sdc/jobs"
+	"sdc/publish"
 	"sdc/store"
 	"sdc/utils"
 )
@@ -32,7 +33,13 @@ func main() {
 	}
 	defer func() { _ = st.Close() }()
 
+	publisher, err := publish.New(st, cfg)
+	if err != nil {
+		log.Fatalf("publish: %v", err)
+	}
+
 	mgr := bot.NewManager(cfg, st)
+	mgr.Publish = publisher
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
@@ -48,6 +55,9 @@ func main() {
 	presence := jobs.NewPresence(mgr.Sessions, mgr.TotalGuilds)
 	presence.Start()
 	defer presence.Stop()
+
+	publisher.Start()
+	defer publisher.Stop()
 
 	utils.Log("Bot %s is now running. Press Ctrl+C to stop", mgr.BotName())
 	sc := make(chan os.Signal, 1)

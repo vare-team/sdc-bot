@@ -52,6 +52,9 @@ func GuildCreate(d *commands.Deps, s *discordgo.Session, g *discordgo.GuildCreat
 		utils.Log("guildCreate activate %s: %v", g.ID, err)
 		return
 	}
+	if d.Publish != nil {
+		d.Publish.OnGuildAdded(ctx, g.ID, g.MemberCount)
+	}
 	_ = d.Metrics.Post("/sdc/added", d.Runtime.TotalGuilds())
 }
 
@@ -91,6 +94,9 @@ func GuildUpdate(d *commands.Deps, s *discordgo.Session, g *discordgo.GuildUpdat
 
 	if domain.IsInternalGuild(g.ID) {
 		return
+	}
+	if d.Publish != nil && domain.PublishOnGrowth(meta.MemberCount, old.MemberCount, ok) {
+		d.Publish.OnGuildAdded(context.Background(), g.ID, meta.MemberCount)
 	}
 	if ok && old.Icon == meta.Icon && old.Name == meta.Name && old.OwnerID == meta.OwnerID {
 		return

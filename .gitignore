@@ -2,3 +2,5 @@
 .DS_Store
 .idea
 sdc-bot
+publish-data.json
+publish-data.json.tmp

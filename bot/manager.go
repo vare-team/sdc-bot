@@ -10,6 +10,7 @@ import (
 
 	"github.com/bwmarrin/discordgo"
 
+	"sdc/commands"
 	"sdc/config"
 	"sdc/integrations"
 	"sdc/store"
@@ -23,6 +24,7 @@ type Manager struct {
 	Captcha *store.CaptchaStore
 	Webhook *integrations.Webhook
 	Metrics *integrations.Metrics
+	Publish commands.GuildPublisher
 
 	mu        sync.RWMutex
 	sessions  map[int]*discordgo.Session

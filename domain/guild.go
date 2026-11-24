@@ -10,6 +10,7 @@ const (
 	FavoriteStatusBit = 0x8
 	UpCooldown        = 4 * time.Hour
 	CaptchaTTL        = 15 * time.Second
+	PublishMinMembers = 100                  // VK/Telegram feed: members must be greater than this
 	StaffGuildID      = "669867414409969664" // shards + remove
 	ShardsGuildID     = "669961614434500620" // shards only
 	OpsGuildID        = "616205640938946560" // ops; no guilds row required
@@ -25,6 +26,23 @@ var InternalGuildIDs = map[string]struct{}{
 func IsInternalGuild(id string) bool {
 	_, ok := InternalGuildIDs[id]
 	return ok
+}
+
+// PublishEligible is the member threshold for the VK/Telegram feed.
+func PublishEligible(members int) bool {
+	return members > PublishMinMembers
+}
+
+// PublishOnGrowth reports that a guild just crossed PublishMinMembers.
+// A missing previous count counts as a cross when the guild is already large.
+func PublishOnGrowth(members, prev int, hasPrev bool) bool {
+	if !PublishEligible(members) {
+		return false
+	}
+	if !hasPrev {
+		return true
+	}
+	return !PublishEligible(prev)
 }
 
 type Guild struct {

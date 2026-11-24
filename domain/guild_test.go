@@ -6,6 +6,24 @@ import (
 	"time"
 )
 
+func TestPublishEligibility(t *testing.T) {
+	if PublishEligible(100) || !PublishEligible(101) {
+		t.Fatal("threshold is members > 100")
+	}
+	if PublishOnGrowth(150, 150, true) {
+		t.Fatal("already above threshold")
+	}
+	if !PublishOnGrowth(150, 40, true) {
+		t.Fatal("crossed threshold")
+	}
+	if PublishOnGrowth(40, 10, true) {
+		t.Fatal("still small")
+	}
+	if !PublishOnGrowth(150, 0, false) {
+		t.Fatal("first sight of a large guild")
+	}
+}
+
 func TestDiscordTime(t *testing.T) {
 	sec := time.Unix(1543392060, 0)
 	if got := DiscordTime(sec); got != "<t:1543392060:T>" {

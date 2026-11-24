@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"context"
+
 	"github.com/bwmarrin/discordgo"
 
 	"sdc/integrations"
@@ -44,6 +46,11 @@ type Runtime interface {
 	ShardSnapshots() []ShardSnap
 }
 
+// GuildPublisher enqueues a guild for the VK/Telegram feed.
+type GuildPublisher interface {
+	OnGuildAdded(ctx context.Context, id string, members int)
+}
+
 type Deps struct {
 	Store   *store.Store
 	Cache   GuildCache
@@ -51,6 +58,7 @@ type Deps struct {
 	Webhook *integrations.Webhook
 	Metrics *integrations.Metrics
 	Runtime Runtime
+	Publish GuildPublisher
 }
 
 func optionBool(i *discordgo.InteractionCreate, name string) (bool, bool) {

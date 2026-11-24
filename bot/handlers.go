@@ -19,6 +19,7 @@ func (m *Manager) deps() *commands.Deps {
 		Webhook: m.Webhook,
 		Metrics: m.Metrics,
 		Runtime: m.AsRuntime(),
+		Publish: m.Publish,
 	}
 }
 
