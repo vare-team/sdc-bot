@@ -37,38 +37,55 @@ func (v VK) Name() string { return "VK" }
 
 func (v VK) Send(ctx context.Context, item store.PublishCandidate, _ string) error {
 	message := ClipMessage(item.Name, item.Description, item.ID, item.LegacyTags, vkMaxRunes)
-	form := url.Values{}
-	form.Set("owner_id", v.OwnerID)
-	form.Set("from_group", "1")
-	form.Set("message", message)
-	form.Set("attachments", "https://server-discord.com/"+item.ID)
-	form.Set("access_token", v.Token)
-	form.Set("v", vkAPIVersion)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, vkAPI, strings.NewReader(form.Encode()))
-	if err != nil {
-		return err
+	link := "https://server-discord.com/" + item.ID
+	// VK rejects a link attachment when the page has no preview photo
+	// (error 100, link_photo_sizing_rule). The URL is already in the text.
+	postID, err := v.wallPost(ctx, message, link)
+	if isVKLinkPhotoError(err) {
+		utils.Log("Publish: VK link preview skipped for %s: %v", item.ID, err)
+		postID, err = v.wallPost(ctx, message, "")
 	}
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-
-	resp, err := v.Client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode >= 300 {
-		return fmt.Errorf("status %d", resp.StatusCode)
-	}
-	postID, err := parseVKPostID(body)
 	if err != nil {
 		return err
 	}
 	utils.Log("Publish: VK post about %s (%s), id %d", item.Name, item.ID, postID)
 	return nil
+}
+
+func (v VK) wallPost(ctx context.Context, message, attachment string) (int64, error) {
+	form := url.Values{}
+	form.Set("owner_id", v.OwnerID)
+	form.Set("from_group", "1")
+	form.Set("message", message)
+	if attachment != "" {
+		form.Set("attachments", attachment)
+	}
+	form.Set("access_token", v.Token)
+	form.Set("v", vkAPIVersion)
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, vkAPI, strings.NewReader(form.Encode()))
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	resp, err := v.Client.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return 0, err
+	}
+	if resp.StatusCode >= 300 {
+		return 0, fmt.Errorf("status %d", resp.StatusCode)
+	}
+	return parseVKPostID(body)
+}
+
+func isVKLinkPhotoError(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "link_photo_sizing_rule")
 }
 
 func parseVKPostID(body []byte) (int64, error) {

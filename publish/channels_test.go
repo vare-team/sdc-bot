@@ -1,6 +1,9 @@
 package publish
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 func TestParseVKPostID(t *testing.T) {
 	id, err := parseVKPostID([]byte(`{"response":{"post_id":42}}`))
@@ -14,6 +17,16 @@ func TestParseVKPostID(t *testing.T) {
 	_, err = parseVKPostID([]byte(`{"error":{"error_code":5,"error_msg":"auth"}}`))
 	if err == nil || err.Error() != "vk 5: auth" {
 		t.Fatalf("err %v", err)
+	}
+}
+
+func TestIsVKLinkPhotoError(t *testing.T) {
+	err := fmt.Errorf("vk 100: One of the parameters specified was missing or invalid: Violated: link_photo_sizing_rule. No photo given")
+	if !isVKLinkPhotoError(err) {
+		t.Fatal("expected link photo error")
+	}
+	if isVKLinkPhotoError(fmt.Errorf("vk 5: auth")) || isVKLinkPhotoError(nil) {
+		t.Fatal("unexpected match")
 	}
 }
 
