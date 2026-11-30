@@ -2,6 +2,7 @@ package events
 
 import (
 	"context"
+	"time"
 
 	"github.com/bwmarrin/discordgo"
 
@@ -9,6 +10,11 @@ import (
 	"sdc/domain"
 	"sdc/utils"
 )
+
+// newGuildWindow matches discord.js: guildCreate (and therefore /sdc/added)
+// fires only when the bot joins, not for the GUILD_CREATE burst at startup.
+// joined_at on that burst is the original join time.
+const newGuildWindow = 2 * time.Minute
 
 func GuildCreate(d *commands.Deps, s *discordgo.Session, g *discordgo.GuildCreate) {
 	if g.Guild == nil {
@@ -55,9 +61,22 @@ func GuildCreate(d *commands.Deps, s *discordgo.Session, g *discordgo.GuildCreat
 	if d.Publish != nil {
 		d.Publish.OnGuildAdded(ctx, g.ID, g.MemberCount)
 	}
+	if !joinedRecently(g.JoinedAt, time.Now()) {
+		return
+	}
 	if err := d.Metrics.Post("/sdc/added", d.Runtime.TotalGuilds()); err != nil {
 		utils.Log("metrics added %s: %v", g.ID, err)
 	}
+}
+
+// joinedRecently reports whether the bot joined this guild moments ago.
+// Startup GUILD_CREATE carries the original joined_at, so those guilds are skipped.
+func joinedRecently(joined, now time.Time) bool {
+	if joined.IsZero() {
+		return false
+	}
+	age := now.Sub(joined)
+	return age >= -time.Minute && age < newGuildWindow
 }
 
 func GuildDelete(d *commands.Deps, _ *discordgo.Session, g *discordgo.GuildDelete) {
