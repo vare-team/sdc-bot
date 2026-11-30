@@ -47,7 +47,7 @@ func main() {
 		log.Fatalf("publish: %v", err)
 	}
 
-	mgr := bot.NewManager(cfg, st)
+	mgr := bot.NewManager(cfg, st, ul)
 	mgr.Publish = publisher
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
