@@ -6,20 +6,81 @@ on:
       - main
 
 jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build linux binary
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o sdc-bot .
+
+      - name: Upload binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: sdc-bot
+          path: sdc-bot
+          if-no-files-found: error
+
   deploy:
     name: Deploy
+    needs: build
     runs-on: self-hosted
 
     steps:
-      - name: Connect to server
-        uses: appleboy/ssh-action@b87ddeff0013ea4c509514f51dd2d3f4eaf0e1d8
+      - name: Download binary
+        uses: actions/download-artifact@v8
+        with:
+          name: sdc-bot
+          path: .
+
+      - name: Copy binary to server
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          password: ${{ secrets.PASSWORD }}
+          port: 22
+          source: sdc-bot
+          target: /tmp
+          overwrite: true
+
+      - name: Install and restart
+        uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           password: ${{ secrets.PASSWORD }}
           port: 22
           script: |
-            cd sdc
-            git pull origin main
-            npm ci --production
-            pm2 restart sdc
+            set -eu
+            install_dir=/opt/sdc-bot
+            if [ ! -f /tmp/sdc-bot ]; then
+              echo "uploaded binary /tmp/sdc-bot not found" >&2
+              exit 1
+            fi
+            if [ -f "$install_dir/sdc-bot" ]; then
+              cp -a "$install_dir/sdc-bot" "$install_dir/sdc-bot.prev"
+            fi
+            install -o sdc -g sdc -m 755 /tmp/sdc-bot "$install_dir/sdc-bot.next"
+            mv -f "$install_dir/sdc-bot.next" "$install_dir/sdc-bot"
+            rm -f /tmp/sdc-bot
+            systemctl reset-failed sdc-bot || true
+            systemctl restart sdc-bot
+            sleep 3
+            if ! systemctl is-active --quiet sdc-bot; then
+              journalctl -u sdc-bot -n 80 --no-pager || true
+              exit 1
+            fi
+            echo "sdc-bot is active"
