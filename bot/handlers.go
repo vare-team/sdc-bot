@@ -40,6 +40,16 @@ func (m *Manager) bindHandlers(s *discordgo.Session) {
 	})
 }
 
+// guildOnly limits a global command to servers. Do not use this on guild
+// commands: Discord rejects contexts outside the global scope.
+func guildOnly(cmd *discordgo.ApplicationCommand) *discordgo.ApplicationCommand {
+	dm := false
+	contexts := []discordgo.InteractionContextType{discordgo.InteractionContextGuild}
+	cmd.DMPermission = &dm
+	cmd.Contexts = &contexts
+	return cmd
+}
+
 func cmdUp() *discordgo.ApplicationCommand {
 	return &discordgo.ApplicationCommand{
 		Name:        "up",
@@ -124,7 +134,7 @@ func (m *Manager) RegisterCommands() error {
 		return err
 	}
 
-	public := []*discordgo.ApplicationCommand{cmdUp(), cmdInfo(), cmdLink()}
+	public := []*discordgo.ApplicationCommand{guildOnly(cmdUp()), guildOnly(cmdInfo()), guildOnly(cmdLink())}
 	shardsOnly := []*discordgo.ApplicationCommand{cmdShards()}
 	shardsRemove := []*discordgo.ApplicationCommand{cmdShards(), cmdRemove()}
 	devAll := []*discordgo.ApplicationCommand{cmdUp(), cmdInfo(), cmdLink(), cmdShards(), cmdRemove()}
