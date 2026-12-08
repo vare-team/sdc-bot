@@ -12,6 +12,16 @@ func InteractionCreate(d *commands.Deps, s *discordgo.Session, i *discordgo.Inte
 		return
 	}
 	if i.GuildID == "" {
+		content := "Эта команда доступна только на сервере."
+		if err := s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
+			Type: discordgo.InteractionResponseChannelMessageWithSource,
+			Data: &discordgo.InteractionResponseData{
+				Content: content,
+				Flags:   discordgo.MessageFlagsEphemeral,
+			},
+		}); err != nil {
+			utils.Log("dm %s: %v", i.ApplicationCommandData().Name, err)
+		}
 		return
 	}
 
